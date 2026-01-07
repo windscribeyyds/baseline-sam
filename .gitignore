@@ -1,0 +1,6 @@
+/demo/input_imgs/
+/figs/
+/visual_demo/
+/sam-hq2/
+*.pth
+/.idea/

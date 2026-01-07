@@ -5,3 +5,4 @@
 *.pth
 /.idea/
 /demo/demo/
+/infer_results/

@@ -65,8 +65,32 @@ if __name__ == "__main__":
 
     for i in range(8):
         print("image:   ",i)
-        image = cv2.imread('demo/input_imgs/example'+str(i)+'.png')
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        import os
+        # 解决OpenMP冲突
+        os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
+        
+        # 使用原始路径格式（相对路径）
+        img_path = f'input_imgs/example{i}.png'
+        abs_path = os.path.abspath(img_path)
+        print(f"Absolute image path: {abs_path}")
+        print(f"File exists: {os.path.exists(abs_path)}")
+        
+        # 尝试读取图片
+        try:
+            image = cv2.imread(abs_path)
+            if image is None:
+                # 尝试替代路径格式
+                img_path = f'demo/input_imgs/example{i}.png'
+                abs_path = os.path.abspath(img_path)
+                print(f"Trying alternative path: {abs_path}")
+                image = cv2.imread(abs_path)
+                if image is None:
+                    raise FileNotFoundError(f"Could not load image from any path")
+            
+            image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        except Exception as e:
+            print(f"Error reading image: {str(e)}")
+            raise
         predictor.set_image(image)
 
         if i==0:

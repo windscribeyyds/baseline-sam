@@ -67,8 +67,32 @@ if __name__ == "__main__":
     predictor = SamPredictor(sam)
 
 
-    image = cv2.imread('demo/input_imgs/dog.jpg')
-    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    import os
+    # 解决OpenMP冲突
+    os.environ['KMP_DUPLICATE_LIB_OK'] = 'True'
+    
+    # 使用原始路径格式（相对路径）
+    img_path = f'input_imgs/dog.jpg'
+    abs_path = os.path.abspath(img_path)
+    print(f"Absolute image path: {abs_path}")
+    print(f"File exists: {os.path.exists(abs_path)}")
+    
+    # 尝试读取图片
+    try:
+        image = cv2.imread(abs_path)
+        if image is None:
+            # 尝试替代路径格式
+            img_path = f'demo/input_imgs/dog.jpg'
+            abs_path = os.path.abspath(img_path)
+            print(f"Trying alternative path: {abs_path}")
+            image = cv2.imread(abs_path)
+            if image is None:
+                raise FileNotFoundError(f"Could not load image from any path")
+        
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    except Exception as e:
+        print(f"Error reading image: {str(e)}")
+        raise
     predictor.set_image(image)
     # hq_token_only: False means use hq output to correct SAM output. 
     #                True means use hq output only. 
@@ -95,8 +119,25 @@ if __name__ == "__main__":
 
 
 
-    image = cv2.imread('demo/input_imgs/example3.png')
-    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    img_path = f'input_imgs/example3.png'
+    abs_path = os.path.abspath(img_path)
+    print(f"Absolute image path: {abs_path}")
+    print(f"File exists: {os.path.exists(abs_path)}")
+    
+    try:
+        image = cv2.imread(abs_path)
+        if image is None:
+            img_path = f'demo/input_imgs/example3.png'
+            abs_path = os.path.abspath(img_path)
+            print(f"Trying alternative path: {abs_path}")
+            image = cv2.imread(abs_path)
+            if image is None:
+                raise FileNotFoundError(f"Could not load image from any path")
+        
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    except Exception as e:
+        print(f"Error reading image: {str(e)}")
+        raise
     predictor.set_image(image)
     hq_token_only = True
     # point prompt
@@ -114,8 +155,25 @@ if __name__ == "__main__":
     show_res(masks,scores,input_point, input_label, input_box, result_path + 'example3', image)
 
 
-    image = cv2.imread('demo/input_imgs/example7.png')
-    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    img_path = f'input_imgs/example7.png'
+    abs_path = os.path.abspath(img_path)
+    print(f"Absolute image path: {abs_path}")
+    print(f"File exists: {os.path.exists(abs_path)}")
+    
+    try:
+        image = cv2.imread(abs_path)
+        if image is None:
+            img_path = f'demo/input_imgs/example7.png'
+            abs_path = os.path.abspath(img_path)
+            print(f"Trying alternative path: {abs_path}")
+            image = cv2.imread(abs_path)
+            if image is None:
+                raise FileNotFoundError(f"Could not load image from any path")
+        
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    except Exception as e:
+        print(f"Error reading image: {str(e)}")
+        raise
     predictor.set_image(image)
     hq_token_only = False
     # multi box prompt

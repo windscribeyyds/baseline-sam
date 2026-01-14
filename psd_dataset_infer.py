@@ -7,6 +7,9 @@ from eval_utils import eval_instance_iou
 from skimage.color import label2rgb
 import random
 
+# +++ new +++
+from prompt_viz_utils import save_prompt_json, draw_prompts_on_image
+
 # ====== 配置参数 ======
 IMG_DIR = '../RGBLdatasetM/processed_dataset/val/im'  # 图片目录
 MASK_DIR = '../RGBLdatasetM/processed_dataset/val/gt'  # mask目录
@@ -15,6 +18,10 @@ CHECKPOINT_PATH = './pretrained_checkpoint/sam_hq_vit_l.pth'
 DEVICE = 'cuda'
 SAVE_DIR = './infer_results'  # 推理结果保存目录
 os.makedirs(SAVE_DIR, exist_ok=True)
+
+# +++ new: prompt export/visualization switches +++
+SAVE_PROMPTS_JSON = True
+SAVE_PROMPT_VIZ = True  # saves *_prompt.png with boxes & points
 
 # ====== 主流程 ======
 pairs = get_image_mask_pairs(IMG_DIR, MASK_DIR, img_ext='.jpg', mask_ext='.png')
@@ -29,12 +36,28 @@ for img_path, mask_path in pairs:
         continue
     points = [inst['point'] for inst in instances]
     boxes = [inst['box'] for inst in instances]
+
+    base_name = os.path.basename(img_path).rsplit('.', 1)[0]
+
+    if SAVE_PROMPTS_JSON:
+        save_prompt_json(
+            out_path=os.path.join(SAVE_DIR, f"{base_name}_prompts.json"),
+            img_path=img_path,
+            mask_path=mask_path,
+            points_yx=points,
+            boxes_yxyx=boxes,
+        )
+
+    if SAVE_PROMPT_VIZ:
+        prompt_img = draw_prompts_on_image(image, points, boxes)
+        imsave(os.path.join(SAVE_DIR, f"{base_name}_prompt.png"), prompt_img)
+
     pred_mask = run_inference(MODEL_TYPE, image, points, boxes, checkpoint_path=CHECKPOINT_PATH, device=DEVICE)
     # 生成高区分度色板
     num_inst = len(np.unique(pred_mask)) - (1 if 0 in np.unique(pred_mask) else 0)
     # 使用tab20色板，打乱顺序
     import matplotlib.pyplot as plt
-    color_map = [tuple((np.array(c[:3])*255).astype(np.uint8)) for c in plt.get_cmap('tab20').colors]
+    color_map = [tuple((np.array(c[:3]) * 255).astype(np.uint8)) for c in plt.get_cmap('tab20').colors]
     random.shuffle(color_map)
     color_map = color_map[:num_inst]
     # 生成彩色mask
@@ -44,7 +67,10 @@ for img_path, mask_path in pairs:
         out_mask[pred_mask == inst_id] = color_map[idx % len(color_map)]
     # 叠加到原图
     alpha = 0.5
-    overlay = (image * (1-alpha) + out_mask * alpha).astype(np.uint8)
+    img_u8 = image
+    if img_u8.dtype != np.uint8:
+        img_u8 = np.clip(img_u8, 0, 255).astype(np.uint8)
+    overlay = (img_u8.astype(np.float32) * (1 - alpha) + out_mask.astype(np.float32) * alpha).astype(np.uint8)
     out_name = os.path.basename(img_path).replace('.jpg', '_overlay.png')
     out_path = os.path.join(SAVE_DIR, out_name)
     imsave(str(out_path), overlay)

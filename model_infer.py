@@ -5,6 +5,7 @@ import os
 from segment_anything import sam_model_registry, SamPredictor
 from segment_anything import sam_model_registry_baseline
 
+
 def load_predictor(model_type, checkpoint_path, device='cuda'):
     """
     加载模型和predictor
@@ -33,17 +34,21 @@ def run_inference(model_type, image, points, boxes, checkpoint_path=None, device
     points: [(y, x), ...]
     boxes: [(minr, minc, maxr, maxc), ...]
     返回: mask_pred (H, W), 每个实例不同整数值
+
+    注意：SamPredictor 里 point_coords 需要 (X, Y)，box 需要 XYXY。
     """
     predictor = load_predictor(model_type, checkpoint_path, device)
     predictor.set_image(image)
     masks_list = []
     # 多实例：每个实例单独推理
     for i in range(len(points)):
-        input_point = np.array([points[i]])
-        input_label = np.ones(input_point.shape[0])
+        y, x = points[i]
+        input_point = np.array([[x, y]], dtype=np.float32)  # (x, y)
+        input_label = np.ones(input_point.shape[0], dtype=np.int32)
         input_box = None
-        if boxes is not None and len(boxes) > i:
-            input_box = np.array([boxes[i]])
+        if boxes is not None and len(boxes) > i and boxes[i] is not None:
+            minr, minc, maxr, maxc = boxes[i]
+            input_box = np.array([minc, minr, maxc, maxr], dtype=np.float32)  # (x1, y1, x2, y2)
         masks, scores, logits = predictor.predict(
             point_coords=input_point,
             point_labels=input_label,
